@@ -1,0 +1,94 @@
+name: Continuous Integration & Report Generation
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  test-and-report:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-json-report requests
+
+    - name: Run Automated Tests
+      id: run_tests
+      continue-on-error: true
+      run: |
+        pytest --json-report --json-report-file=report.json
+
+    - name: Prepare Test Report Payload
+      if: always()
+      id: prepare_payload
+      run: |
+        python -c "
+        import json, os, datetime
+
+        # Pytest output report read karein
+        report_file = 'report.json'
+        if os.path.exists(report_file):
+            with open(report_file) as f:
+                data = json.load(f)
+        else:
+            data = {}
+
+        summary = data.get('summary', {})
+        total = summary.get('total', 0)
+        passed = summary.get('passed', 0)
+        failed = summary.get('failed', 0)
+
+        tests = []
+        for test in data.get('tests', []):
+            tests.append({
+                'name': test.get('nodeid'),
+                'result': test.get('outcome'),
+                'message': test.get('call', {}).get('longrepr', '') if test.get('outcome') == 'failed' else ''
+            })
+
+        payload = {
+            'repository_name': '${{ github.repository }}',
+            'branch': '${{ github.ref_name }}',
+            'commit_sha': '${{ github.sha }}',
+            'pipeline_run_id': '${{ github.run_id }}',
+            'timestamp': datetime.datetime.utcnow().isoformat() + 'Z',
+            'total_tests': total,
+            'passed_tests': passed,
+            'failed_tests': failed,
+            'overall_status': 'PASSED' if failed == 0 and total > 0 else 'FAILED',
+            'tests': tests
+        }
+
+        with open('final_payload.json', 'w') as f:
+            json.dump(payload, f)
+        "
+
+    - name: Send Report to Localhost via Relay/Tunnel
+      if: always()
+      env:
+        RECEIVER_URL: ${{ secrets.RECEIVER_URL }}
+      run: |
+        if [ -z "$RECEIVER_URL" ]; then
+          echo "Warning: RECEIVER_URL secret not set. Skipping sending report to local receiver."
+        else
+          curl -X POST -H "Content-Type: application/json" -d @final_payload.json "$RECEIVER_URL"
+        fi
+
+    - name: Check Test Outcome
+      if: steps.run_tests.outcome != 'success'
+      run: |
+        echo "Tests failed!"
+        exit 1
