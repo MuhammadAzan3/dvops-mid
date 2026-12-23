@@ -17,6 +17,7 @@
         th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
         th { background-color: #007bff; color: white; }
         .msg { padding: 10px; background-color: #d4edda; color: #155724; border-radius: 4px; margin-bottom: 15px; }
+        .msg.error { background-color: #f8d7da; color: #721c24; }
     </style>
 </head>
 <body>
@@ -25,6 +26,10 @@
 
         {% if success_message %}
             <div class="msg">{{ success_message }}</div>
+        {% endif %}
+
+        {% if error_message %}
+            <div class="msg error">{{ error_message }}</div>
         {% endif %}
 
         <form action="/submit" method="POST">
