@@ -8,8 +8,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../a
 from app import app
 
 @pytest.fixture
-def client():
-    app.config['TESTING'] = True
+def client(tmp_path, monkeypatch):
+    # Every test gets its own temporary storage, never the portal's real data.
+    monkeypatch.setitem(app.config, 'DATA_DIR', str(tmp_path))
+    monkeypatch.setitem(app.config, 'TESTING', True)
     with app.test_client() as client:
         yield client
 
@@ -21,7 +23,8 @@ def test_valid_submission(client):
         'title': 'DevOps Lab Midterm',
         'submission_url': 'https://github.com/user/devops-lab'
     }
-    response = client.post('/submit', data=payload)
+    # A browser form post redirects to the list, so follow it to the saved entry.
+    response = client.post('/submit', data=payload, follow_redirects=True)
     assert response.status_code == 201 or response.status_code == 200
     assert b'FA21-BSE-049' in response.data or response.json['status'] == 'success'
 
