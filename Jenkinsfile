@@ -15,12 +15,10 @@ pipeline {
 
     environment {
         PATH           = "${env.DOCKER_BIN};${env.PATH}"
-        // Private Docker config per workspace: finds the Compose plugin, holds the
-        // Docker Hub login only during the build, and is deleted afterwards.
+        // Private Docker config per workspace, so Jenkins finds the Compose plugin.
         DOCKER_CONFIG  = "${env.WORKSPACE}\\.docker-ci"
         IMAGE_TAG      = "${env.GIT_COMMIT}"
         IMAGE          = "assignment-portal:${env.GIT_COMMIT}"
-        HUB_IMAGE      = "muhammadazan3/assignment-portal:${env.GIT_COMMIT}"
         DOCKER_TEST    = "portal-test-docker-${env.BUILD_NUMBER}"
         COMPOSE_TEST   = "portal-test-compose-${env.BUILD_NUMBER}"
     }
@@ -69,23 +67,6 @@ pipeline {
                 '''
             }
             post { always { junit testResults: 'results/compose.xml', allowEmptyResults: true } }
-        }
-
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub',
-                                                  usernameVariable: 'HUB_USER',
-                                                  passwordVariable: 'HUB_TOKEN')]) {
-                    powershell '''
-                        $ErrorActionPreference = 'Stop'
-                        $env:HUB_TOKEN | docker login --username $env:HUB_USER --password-stdin
-                        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-                    '''
-                }
-                bat 'docker tag %IMAGE% %HUB_IMAGE%'
-                bat 'docker push %HUB_IMAGE%'
-            }
-            post { always { bat 'docker logout' } }
         }
 
         stage('Deploy') {
