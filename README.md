@@ -56,9 +56,8 @@ service also has no volume and no network, so tests cannot reach the portal's re
 2. **Build**: builds the image, tagged with the commit SHA
 3. **Test with Docker**: runs the tests with `docker run`
 4. **Test with Compose**: runs the same tests through the `tests` service
-5. **Push to Docker Hub**: pushes the tested image, tagged with the commit SHA
-6. **Deploy**: `docker compose up -d` on the same `portal-data` volume
-7. **Health Check**: waits until the portal is healthy and answers HTTP
+5. **Deploy**: `docker compose up -d` on the same `portal-data` volume
+6. **Health Check**: waits until the portal is healthy and answers HTTP
 
 A failing test fails the build and skips every later stage, so the running portal and its
 data are not touched. JUnit results are published and test containers are always removed.
@@ -66,7 +65,6 @@ data are not touched. JUnit results are published and test containers are always
 ### Jenkins setup (Windows, Docker Desktop)
 
 - Global environment variable `DOCKER_BIN`: the folder that contains `docker.exe`
-- Credential `dockerhub` (username with password): Docker Hub username and access token
 - Pipeline job: *Pipeline script from SCM*, Git, this repository, script path `Jenkinsfile`
 - Trigger: *GitHub hook trigger for GITScm polling*
 - GitHub webhook: `https://<tunnel-host>/github-webhook/`, JSON, push events. The tunnel
