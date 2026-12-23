@@ -17,7 +17,6 @@ COPY tests ./tests
 RUN useradd --create-home portal && mkdir /data /results && chown portal:portal /data /results
 USER portal
 
-VOLUME /data
 EXPOSE 5000
 
 CMD ["python", "app/app.py"]
