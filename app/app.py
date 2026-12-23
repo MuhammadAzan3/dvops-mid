@@ -65,7 +65,7 @@ def submit():
     submission_url = data.get('submission_url', '').strip()
 
     # Requirement 1: Validate required fields
-    if not name or not reg_num or not title or not submission_url:
+    if not name or not title or not submission_url:
         if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return jsonify({
                 'status': 'error',
