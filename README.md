@@ -65,15 +65,17 @@ data are not touched. JUnit results are published and test containers are always
 ### Jenkins setup (Windows, Docker Desktop)
 
 - Global environment variable `DOCKER_BIN`: the folder that contains `docker.exe`
-- Pipeline job: *Pipeline script from SCM*, Git, this repository, script path `Jenkinsfile`
+- Pipeline job: *Pipeline script from SCM*, Git, this repository, branch `*/main`, script path `Jenkinsfile`.
+  After changing the branch, press *Build Now* once: push checks compare against the last
+  build's branch
 - Trigger: *GitHub hook trigger for GITScm polling*
 - GitHub webhook: `https://<tunnel-host>/github-webhook/`, JSON, push events. The tunnel
   must be running: `ngrok http 8080`
 
 ## Evidence
 
-Build #1 was a manual trial run that stopped at a Docker Hub stage, since removed. Every
-later build was started by the webhook.
+Build #1 was a manual trial run that stopped at a Docker Hub stage, since removed. Builds
+#2 to #5 were started by the webhook. Build #6 was manual, after switching the job to `main`.
 
 | What it shows | Screenshot |
 |---|---|
